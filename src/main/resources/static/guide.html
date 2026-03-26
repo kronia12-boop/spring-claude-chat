@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spring + Ollama 챗봇 학습 가이드</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Malgun Gothic', sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            line-height: 1.7;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a73e8, #0d47a1);
+            color: white;
+            padding: 48px 24px;
+            text-align: center;
+        }
+
+        .header h1 { font-size: 2rem; margin-bottom: 8px; }
+        .header p { opacity: 0.85; font-size: 1.05rem; }
+
+        .nav {
+            background: white;
+            border-bottom: 1px solid #e0e0e0;
+            padding: 12px 24px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .nav a {
+            color: #1a73e8;
+            text-decoration: none;
+            font-size: 0.9rem;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .nav a:hover { background: #e8f0fe; }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 32px 24px;
+        }
+
+        .section {
+            background: white;
+            border-radius: 12px;
+            padding: 32px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+        }
+
+        .section h2 {
+            font-size: 1.4rem;
+            color: #1a73e8;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e8f0fe;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section h3 {
+            font-size: 1.05rem;
+            color: #444;
+            margin: 20px 0 10px;
+        }
+
+        .section p { margin-bottom: 12px; color: #555; }
+
+        .qa-block {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 16px;
+            border-left: 4px solid #1a73e8;
+        }
+
+        .qa-block .question {
+            font-weight: bold;
+            color: #1a73e8;
+            margin-bottom: 6px;
+        }
+
+        .qa-block .answer { color: #444; }
+
+        .error-block {
+            background: #fff8e1;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 16px;
+            border-left: 4px solid #f9a825;
+        }
+
+        .error-block .err-title {
+            font-weight: bold;
+            color: #e65100;
+            margin-bottom: 6px;
+        }
+
+        .error-block .err-cause {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+        }
+
+        .error-block .err-fix {
+            color: #2e7d32;
+            font-size: 0.95rem;
+        }
+
+        pre {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 0.88rem;
+            line-height: 1.6;
+            margin: 10px 0 16px;
+        }
+
+        code {
+            background: #e8f0fe;
+            color: #1a73e8;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        pre code {
+            background: none;
+            color: inherit;
+            padding: 0;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-right: 6px;
+        }
+
+        .badge-blue { background: #e8f0fe; color: #1a73e8; }
+        .badge-green { background: #e8f5e9; color: #2e7d32; }
+        .badge-orange { background: #fff3e0; color: #e65100; }
+        .badge-red { background: #fce4ec; color: #c62828; }
+
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .tech-card {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 14px;
+        }
+
+        .tech-card .tech-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .tech-card .tech-desc {
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .file-tree {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 16px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.88rem;
+            line-height: 1.8;
+        }
+
+        .file-tree .dir { color: #569cd6; }
+        .file-tree .file { color: #ce9178; }
+        .file-tree .comment { color: #6a9955; }
+
+        .flow-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .step-num {
+            background: #1a73e8;
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .step-content { flex: 1; }
+        .step-content strong { color: #333; }
+        .step-content p { margin-top: 4px; font-size: 0.92rem; color: #555; }
+
+        .point-box {
+            background: #e8f5e9;
+            border: 1px solid #a5d6a7;
+            border-radius: 8px;
+            padding: 14px 18px;
+            margin: 12px 0;
+        }
+
+        .point-box .point-title {
+            font-weight: bold;
+            color: #2e7d32;
+            margin-bottom: 6px;
+        }
+
+        .point-box ul {
+            padding-left: 18px;
+            color: #555;
+            font-size: 0.92rem;
+        }
+
+        .point-box li { margin-bottom: 4px; }
+
+        .chat-demo {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 12px 0;
+        }
+
+        .demo-msg {
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            max-width: 80%;
+            font-size: 0.92rem;
+        }
+
+        .demo-user {
+            background: #1a73e8;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .demo-ai {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+        }
+
+        th {
+            background: #e8f0fe;
+            color: #1a73e8;
+            padding: 10px 14px;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        td {
+            padding: 10px 14px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        tr:hover td { background: #fafafa; }
+
+        .back-btn {
+            display: inline-block;
+            margin-bottom: 20px;
+            padding: 8px 18px;
+            background: #1a73e8;
+            color: white;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+
+        .back-btn:hover { background: #1557b0; }
+
+        .comment-green { color: #6a9955; }
+        .keyword { color: #569cd6; }
+        .string { color: #ce9178; }
+        .annotation { color: #dcdcaa; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🤖 Spring + Ollama 챗봇 학습 가이드</h1>
+    <p>Claude를 활용해 진행한 첫 번째 LLM 통합 프로젝트 — 과정, 오류, 해결, 학습 포인트 정리</p>
+</div>
+
+<nav class="nav">
+    <a href="#goal">목표</a>
+    <a href="#tech">기술 스택</a>
+    <a href="#qa">대화 과정</a>
+    <a href="#errors">오류 해결</a>
+    <a href="#structure">코드 구조</a>
+    <a href="#flow">동작 흐름</a>
+    <a href="#learning">학습 포인트</a>
+    <a href="#next">다음 과제</a>
+    <a href="/" style="margin-left:auto; background:#1a73e8; color:white; border-radius:6px; padding:4px 12px;">💬 챗봇으로</a>
+</nav>
+
+<div class="container">
+    <a href="/" class="back-btn">← 챗봇으로 돌아가기</a>
+
+    <!-- 목표 -->
+    <section class="section" id="goal">
+        <h2>🎯 프로젝트 목표</h2>
+        <p>
+            eGovFramework / Java / Spring 개발자가 <strong>Claude(AI)를 활용하는 방법을 배우기 위한 첫 번째 실습 프로젝트</strong>.
+            LLM(Large Language Model)을 Spring Boot 앱에 연동하여 AI 챗봇을 만드는 전 과정을 경험한다.
+        </p>
+
+        <h3>핵심 제약 조건</h3>
+        <div class="qa-block">
+            <div class="question">무료 API만 사용</div>
+            <div class="answer">
+                Anthropic Claude API, OpenAI API 등 유료 서비스 대신 <strong>Ollama(로컬 LLM 실행 환경)</strong>을 선택.
+                인터넷 없이 내 PC에서 무료로 AI 모델 실행 가능.
+            </div>
+        </div>
+
+        <div class="qa-block">
+            <div class="question">공부 목적 — 과정이 중요</div>
+            <div class="answer">
+                동작하는 결과물보다 <em>왜 이 기술을 쓰는지, 어떤 문제가 있었고 어떻게 해결했는지</em>를 이해하는 것이 목표.
+            </div>
+        </div>
+    </section>
+
+    <!-- 기술 스택 -->
+    <section class="section" id="tech">
+        <h2>🛠 기술 스택 선택 과정</h2>
+
+        <h3>최종 선택 스택</h3>
+        <div class="tech-grid">
+            <div class="tech-card">
+                <div class="tech-name">Spring Boot 2.7.18</div>
+                <div class="tech-desc">Java 8 호환 마지막 안정 버전. 3.x는 Java 17 필수.</div>
+            </div>
+            <div class="tech-card">
+                <div class="tech-name">Ollama</div>
+                <div class="tech-desc">로컬에서 LLM 모델을 실행하는 오픈소스 도구. 완전 무료.</div>
+            </div>
+            <div class="tech-card">
+                <div class="tech-name">qwen2.5:7b</div>
+                <div class="tech-desc">한국어/영어/중국어 지원 7B 파라미터 모델. llama3.2 대비 한국어 품질 우수.</div>
+            </div>
+            <div class="tech-card">
+                <div class="tech-name">RestTemplate</div>
+                <div class="tech-desc">Ollama REST API 직접 호출. Spring AI 라이브러리 미사용 (Java 버전 호환성).</div>
+            </div>
+            <div class="tech-card">
+                <div class="tech-name">SSE (Server-Sent Events)</div>
+                <div class="tech-desc">서버 → 클라이언트 실시간 스트리밍. 채팅의 타이핑 효과 구현.</div>
+            </div>
+            <div class="tech-card">
+                <div class="tech-name">Java 17 (실행)</div>
+                <div class="tech-desc">Maven 빌드 시 JAVA_HOME으로 지정. Maven의 기본 Java 8은 SSL 인증서 오류.</div>
+            </div>
+        </div>
+
+        <h3>왜 Spring AI를 안 쓰나요?</h3>
+        <p>
+            처음에는 <code>spring-ai-ollama-spring-boot-starter</code>를 사용하려 했으나,
+            Spring AI 1.0 이상은 <strong>Spring Boot 3.x + Java 17</strong>이 필수.
+            사용자 환경의 Maven이 Java 8로 실행되어 빌드 자체가 불가능했음.
+            대신 <strong>RestTemplate으로 Ollama REST API를 직접 호출</strong>하는 방식으로 전환.
+        </p>
+
+        <div class="point-box">
+            <div class="point-title">💡 학습 포인트 — Spring AI vs 직접 호출</div>
+            <ul>
+                <li>Spring AI는 편리하지만 Java 17+ 필수, 학습용으로는 직접 호출이 내부 동작 이해에 유리</li>
+                <li>Ollama는 OpenAI 호환 API를 제공 → 나중에 OpenAI/Claude로 교체 시 코드 변경 최소화</li>
+                <li>RestTemplate으로 LLM API 호출 구조를 직접 파악하면 어떤 LLM provider도 연동 가능</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- 대화 과정 -->
+    <section class="section" id="qa">
+        <h2>💬 주요 질의 / 결정 과정</h2>
+
+        <div class="qa-block">
+            <div class="question">Q: 테스트 프로젝트를 만들고 싶은데 뭘 추천해요?</div>
+            <div class="answer">
+                A: Spring Boot 개발자에게 맞는 첫 LLM 프로젝트로 <strong>Spring Boot + LLM 챗봇</strong> 제안.
+                LLM API 연동, HTTP 통신, 스트리밍 등 실무에 바로 적용할 수 있는 개념들을 한 번에 학습 가능.
+            </div>
+        </div>
+
+        <div class="qa-block">
+            <div class="question">Q: 유료 API는 안 됩니다. 무료로 할 수 있나요?</div>
+            <div class="answer">
+                A: 두 가지 선택지 제안 — <br>
+                <strong>A. Ollama (로컬)</strong> — PC에서 직접 실행, 완전 무료, 인터넷 불필요<br>
+                <strong>B. Groq / Gemini 무료 티어</strong> — 클라우드, 무료지만 분당 요청 제한<br>
+                → 사용자가 <strong>Ollama 선택</strong>
+            </div>
+        </div>
+
+        <div class="qa-block">
+            <div class="question">Q: 포트를 9999로 바꿔주세요</div>
+            <div class="answer">
+                A: <code>application.yml</code>의 <code>server.port: 9999</code> 설정으로 변경.
+                기본 포트(8080) 대신 테스트 포트 9999 사용.
+            </div>
+        </div>
+
+        <div class="qa-block">
+            <div class="question">Q: 답변이 깨져서 나와요 (한국어/베트남어/영어 섞임)</div>
+            <div class="answer">
+                A: <code>llama3.2</code>(3B 소형 모델)의 한국어 처리 능력 부족.
+                한국어에 강한 <strong>qwen2.5:7b</strong>로 모델 교체 후 해결.
+            </div>
+        </div>
+
+        <div class="qa-block">
+            <div class="question">Q: qwen2.5:7b로 바꿨는데도 단어들이 붙어서 나와요</div>
+            <div class="answer">
+                A: SSE 스트리밍 파싱 버그 2개 발견 및 수정:<br>
+                1. <code>.trim()</code>이 공백 토큰을 제거<br>
+                2. ReadableStream 청크 경계와 SSE 라인 경계 불일치로 라인 잘림<br>
+                → 버퍼 방식으로 완성된 줄만 처리하도록 수정
+            </div>
+        </div>
+    </section>
+
+    <!-- 오류 해결 -->
+    <section class="section" id="errors">
+        <h2>🔧 발생한 오류 & 해결 방법</h2>
+
+        <div class="error-block">
+            <div class="err-title">① class file has wrong version 61.0, should be 52.0</div>
+            <div class="err-cause">원인: Spring Boot 3.x는 Java 17(class version 61) 필요. Maven이 Java 8(52)로 실행됨</div>
+            <div class="err-fix">
+                해결: Spring Boot <strong>2.7.18</strong>로 다운그레이드 (Java 8 호환 마지막 버전)
+            </div>
+        </div>
+
+        <div class="error-block">
+            <div class="err-title">② PKIX path building failed (SSL 인증서 오류)</div>
+            <div class="err-cause">
+                원인: Maven이 사용하는 Java가 <code>D:\uxisWork\project\java\jdk1.8.0_101</code> (2016년 버전).
+                오래된 JRE의 truststore가 최신 Maven Central SSL 인증서를 신뢰하지 않음.
+            </div>
+            <div class="err-fix">
+                해결: Maven 실행 시 JAVA_HOME을 Java 17로 지정
+                <pre><code>$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.8.101-hotspot"
+mvn spring-boot:run</code></pre>
+            </div>
+        </div>
+
+        <div class="error-block">
+            <div class="err-title">③ model 'llama3.2' not found (404 에러)</div>
+            <div class="err-cause">원인: Ollama 설치 후 모델을 아직 다운로드하지 않은 상태</div>
+            <div class="err-fix">
+                해결: <code>ollama pull llama3.2</code> 로 모델 다운로드 필요.
+                이후 한국어 품질 문제로 qwen2.5:7b로 전환.
+            </div>
+        </div>
+
+        <div class="error-block">
+            <div class="err-title">④ 스트리밍 응답이 단어들이 붙어서 출력됨</div>
+            <div class="err-cause">
+                원인 1: <code>line.slice(5).trim()</code> — .trim()이 공백 토큰(" ")을 ""로 만들어 제거<br>
+                원인 2: ReadableStream 청크가 SSE 라인 중간에서 잘릴 수 있음
+            </div>
+            <div class="err-fix">
+                해결: 버퍼 누적 방식 + trim 제거
+                <pre><code>let buffer = '';
+// ...
+buffer += decoder.decode(value, { stream: true });
+const lines = buffer.split('\n');
+buffer = lines.pop(); // 불완전한 마지막 줄 보존
+
+for (const line of lines) {
+    if (line.startsWith('data:')) {
+        const text = line.slice(5); // trim 없이 공백 보존
+        if (text.trim() !== '[DONE]') {
+            fullResponse += text;
+        }
+    }
+}</code></pre>
+            </div>
+        </div>
+    </section>
+
+    <!-- 코드 구조 -->
+    <section class="section" id="structure">
+        <h2>📁 프로젝트 구조</h2>
+
+        <div class="file-tree">
+<span class="dir">spring-claude-chat/</span><br>
+├── <span class="file">pom.xml</span>                     <span class="comment"># Spring Boot 2.7.18, spring-boot-starter-web</span><br>
+└── src/main/<br>
+&nbsp;&nbsp;&nbsp;&nbsp;├── java/com/example/claudechat/<br>
+&nbsp;&nbsp;&nbsp;&nbsp;│   ├── <span class="file">ClaudeChatApplication.java</span>  <span class="comment"># 진입점 (@SpringBootApplication)</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│   ├── config/<br>
+&nbsp;&nbsp;&nbsp;&nbsp;│   │   └── <span class="file">AnthropicConfig.java</span>    <span class="comment"># RestTemplate 빈 설정 (timeout 포함)</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│   ├── controller/<br>
+&nbsp;&nbsp;&nbsp;&nbsp;│   │   └── <span class="file">ChatController.java</span>     <span class="comment"># POST /api/chat, POST /api/chat/stream</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│   ├── service/<br>
+&nbsp;&nbsp;&nbsp;&nbsp;│   │   └── <span class="file">ClaudeService.java</span>      <span class="comment"># Ollama REST API 연동 핵심 로직</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│   └── dto/<br>
+&nbsp;&nbsp;&nbsp;&nbsp;│       ├── <span class="file">ChatRequest.java</span>        <span class="comment"># { message, history[] }</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;│       └── <span class="file">ChatResponse.java</span>       <span class="comment"># { success, response, error }</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;└── resources/<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="file">application.yml</span>         <span class="comment"># port: 9999, ollama 설정, 시스템 프롬프트</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── static/<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="file">index.html</span>          <span class="comment"># 챗봇 UI (스트리밍 토글, 대화 히스토리)</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="file">guide.html</span>          <span class="comment"># 이 문서</span>
+        </div>
+
+        <h3>핵심 파일 역할</h3>
+        <table>
+            <tr>
+                <th>파일</th><th>역할</th><th>핵심 개념</th>
+            </tr>
+            <tr>
+                <td><code>AnthropicConfig.java</code></td>
+                <td>RestTemplate 빈 등록</td>
+                <td>connectTimeout 5초, readTimeout 120초 (LLM은 응답이 느림)</td>
+            </tr>
+            <tr>
+                <td><code>ChatController.java</code></td>
+                <td>REST 엔드포인트</td>
+                <td>스트리밍은 SseEmitter + CompletableFuture.runAsync()</td>
+            </tr>
+            <tr>
+                <td><code>ClaudeService.java</code></td>
+                <td>Ollama API 연동</td>
+                <td>일반: postForObject, 스트리밍: execute() + ResponseExtractor</td>
+            </tr>
+            <tr>
+                <td><code>application.yml</code></td>
+                <td>설정</td>
+                <td>시스템 프롬프트로 AI 역할 정의 (Java/Spring 전문가)</td>
+            </tr>
+            <tr>
+                <td><code>index.html</code></td>
+                <td>챗봇 UI</td>
+                <td>fetch + ReadableStream으로 SSE 파싱, 대화 히스토리 클라이언트 관리</td>
+            </tr>
+        </table>
+    </section>
+
+    <!-- 동작 흐름 -->
+    <section class="section" id="flow">
+        <h2>🔄 동작 흐름</h2>
+
+        <h3>일반 채팅 흐름</h3>
+        <div class="flow-step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+                <strong>사용자 입력</strong>
+                <p>브라우저에서 메시지 입력 → <code>POST /api/chat</code> 호출 (JSON: message + history)</p>
+            </div>
+        </div>
+        <div class="flow-step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+                <strong>ChatController → ClaudeService</strong>
+                <p>히스토리 포함 메시지 배열 구성, 시스템 프롬프트 prepend</p>
+            </div>
+        </div>
+        <div class="flow-step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+                <strong>ClaudeService → Ollama</strong>
+                <p><code>POST localhost:11434/v1/chat/completions</code> — OpenAI 호환 형식</p>
+                <pre><code>{
+  "model": "qwen2.5:7b",
+  "messages": [
+    {"role": "system", "content": "당신은 Java/Spring 전문가..."},
+    {"role": "user",   "content": "이전 대화..."},
+    {"role": "assistant", "content": "이전 응답..."},
+    {"role": "user",   "content": "현재 질문"}
+  ],
+  "stream": false
+}</code></pre>
+            </div>
+        </div>
+        <div class="flow-step">
+            <div class="step-num">4</div>
+            <div class="step-content">
+                <strong>응답 반환</strong>
+                <p>Ollama 응답 → <code>choices[0].message.content</code> 추출 → JSON으로 브라우저에 반환</p>
+            </div>
+        </div>
+
+        <h3>스트리밍 채팅 흐름</h3>
+        <div class="flow-step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+                <strong>SseEmitter 생성</strong>
+                <p>Controller에서 <code>SseEmitter</code> 반환, 별도 스레드(<code>CompletableFuture</code>)에서 처리</p>
+            </div>
+        </div>
+        <div class="flow-step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+                <strong>Ollama 스트림 읽기</strong>
+                <p><code>stream: true</code>로 요청 → 토큰 단위 SSE 응답을 <code>BufferedReader</code>로 라인씩 읽기</p>
+            </div>
+        </div>
+        <div class="flow-step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+                <strong>토큰 파싱 & 전송</strong>
+                <p><code>data: {"choices":[{"delta":{"content":"안"}}]}</code> → content 추출 → <code>emitter.send()</code></p>
+            </div>
+        </div>
+        <div class="flow-step">
+            <div class="step-num">4</div>
+            <div class="step-content">
+                <strong>브라우저 실시간 렌더링</strong>
+                <p><code>fetch + ReadableStream</code>으로 수신, 버퍼로 완성된 SSE 라인만 파싱하여 화면 갱신</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 학습 포인트 -->
+    <section class="section" id="learning">
+        <h2>📚 핵심 학습 포인트</h2>
+
+        <div class="point-box">
+            <div class="point-title">1. LLM API는 결국 HTTP</div>
+            <ul>
+                <li>Ollama, OpenAI, Claude API — 모두 <code>POST /chat/completions</code> 형식의 HTTP REST API</li>
+                <li>RestTemplate(Spring) 또는 fetch(JavaScript)로 호출, provider가 바뀌어도 구조는 동일</li>
+                <li>LLM 연동에 특별한 SDK가 반드시 필요한 건 아님</li>
+            </ul>
+        </div>
+
+        <div class="point-box">
+            <div class="point-title">2. 스트리밍 = SSE (Server-Sent Events)</div>
+            <ul>
+                <li>ChatGPT의 타이핑 효과는 SSE로 구현됨</li>
+                <li>서버: <code>SseEmitter</code>로 토큰 하나씩 push</li>
+                <li>클라이언트: <code>ReadableStream</code>으로 수신 — 청크 경계를 항상 주의해야 함</li>
+                <li>SSE 포맷: <code>data: 내용\n\n</code> — 라인이 잘릴 수 있으므로 버퍼 필수</li>
+            </ul>
+        </div>
+
+        <div class="point-box">
+            <div class="point-title">3. 시스템 프롬프트로 AI 역할 정의</div>
+            <ul>
+                <li>messages 배열의 첫 번째 <code>role: "system"</code> 메시지가 AI의 성격/역할을 결정</li>
+                <li>"항상 한국어로 답변", "Java 전문가" 등 지시를 넣으면 AI가 그 역할로 동작</li>
+                <li>application.yml에서 관리하면 코드 수정 없이 프롬프트 변경 가능</li>
+            </ul>
+        </div>
+
+        <div class="point-box">
+            <div class="point-title">4. 대화 히스토리는 매 요청마다 전송</div>
+            <ul>
+                <li>LLM 서버는 stateless — 이전 대화를 기억하지 않음</li>
+                <li>문맥 유지를 위해 클라이언트가 전체 대화 히스토리를 매 요청에 포함</li>
+                <li>히스토리가 길어지면 토큰 사용량 증가 → 실무에서는 요약 or 슬라이딩 윈도우 필요</li>
+            </ul>
+        </div>
+
+        <div class="point-box">
+            <div class="point-title">5. Java 버전 호환성 관리</div>
+            <ul>
+                <li>Spring Boot 3.x = Java 17 필수, Spring Boot 2.7.x = Java 8 호환</li>
+                <li>Maven의 실행 JVM과 소스 컴파일 대상 버전은 별개로 관리 가능</li>
+                <li>오래된 JRE의 SSL truststore는 최신 인증서를 신뢰 안 할 수 있음 → JAVA_HOME 관리 중요</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- 다음 과제 -->
+    <section class="section" id="next">
+        <h2>🚀 다음에 해볼 것들</h2>
+
+        <table>
+            <tr><th>과제</th><th>설명</th><th>난이도</th></tr>
+            <tr>
+                <td>시스템 프롬프트 실험</td>
+                <td>다양한 역할(번역가, 코드 리뷰어 등)을 지정해보고 동작 차이 확인</td>
+                <td><span class="badge badge-green">쉬움</span></td>
+            </tr>
+            <tr>
+                <td>모델 비교</td>
+                <td>llama3.2, qwen2.5:3b, qwen2.5:7b 응답 품질/속도 비교</td>
+                <td><span class="badge badge-green">쉬움</span></td>
+            </tr>
+            <tr>
+                <td>대화 저장 기능</td>
+                <td>H2/MySQL에 대화 내용 저장 — MyBatis 연동 실습</td>
+                <td><span class="badge badge-blue">보통</span></td>
+            </tr>
+            <tr>
+                <td>RAG (문서 기반 답변)</td>
+                <td>PDF/텍스트 파일을 업로드하면 그 내용 기반으로 답변</td>
+                <td><span class="badge badge-orange">어려움</span></td>
+            </tr>
+            <tr>
+                <td>Claude API 연동</td>
+                <td>Ollama와 동일한 코드 구조로 Anthropic Claude API 교체 적용</td>
+                <td><span class="badge badge-blue">보통</span></td>
+            </tr>
+            <tr>
+                <td>eGovFramework 통합</td>
+                <td>전자정부프레임워크 기반 프로젝트에 LLM 기능 추가</td>
+                <td><span class="badge badge-orange">어려움</span></td>
+            </tr>
+        </table>
+    </section>
+
+    <div style="text-align:center; padding: 20px 0; color: #888; font-size: 0.85rem;">
+        Made with Claude Code · Spring Boot 2.7.18 · Ollama qwen2.5:7b · Port 9999
+    </div>
+</div>
+
+</body>
+</html>

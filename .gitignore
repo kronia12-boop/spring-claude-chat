@@ -1,0 +1,19 @@
+# Maven 빌드 결과물
+target/
+
+# IDE 설정
+.idea/
+*.iml
+.vscode/
+*.classpath
+*.project
+.settings/
+
+# 환경 설정 (민감 정보)
+application-local.yml
+application-secret.yml
+*.env
+
+# OS
+.DS_Store
+Thumbs.db

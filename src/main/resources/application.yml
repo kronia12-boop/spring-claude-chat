@@ -1,0 +1,23 @@
+server:
+  port: 9999
+
+# Ollama 설정
+ollama:
+  base-url: http://localhost:11434
+  # ollama pull llama3.2 로 미리 다운로드 필요
+  model: qwen2.5:7b
+
+# 챗봇 설정
+ai:
+  system-prompt: >
+    당신은 Java/Spring 개발 전문 어시스턴트입니다.
+    전자정부프레임워크(eGovFramework), Spring Boot, MyBatis에 특화되어 있습니다.
+    코드 예시는 Java로 제공하고, 항상 한국어로 답변합니다.
+
+spring:
+  jackson:
+    default-property-inclusion: non_null
+
+logging:
+  level:
+    com.example.claudechat: DEBUG
